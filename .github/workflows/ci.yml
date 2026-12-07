@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: novacart
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/novacart
+      PYTHONPATH: .
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r backend/requirements.txt
+
+      - name: Apply database migrations
+        run: |
+          psql postgresql://postgres:postgres@localhost:5432/novacart -v ON_ERROR_STOP=1 -f db/migrations/001_initial_schema.sql
+          psql postgresql://postgres:postgres@localhost:5432/novacart -v ON_ERROR_STOP=1 -f db/migrations/002_add_replacement_quantity.sql
+
+      - name: Seed deterministic test scenarios
+        run: python -m db.seed.seed_data
+
+      - name: Run test suite
+        run: python -m pytest backend/tests -q
