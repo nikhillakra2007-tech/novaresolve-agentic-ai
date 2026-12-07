@@ -4,7 +4,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110.0-009688.svg?style=flat&logo=fastapi)](https://fastapi.tiangolo.com)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16+-336791.svg?style=flat&logo=postgresql)](https://www.postgresql.org)
 [![Google Gemini](https://img.shields.io/badge/LLM-Gemini_2.0_Flash-4285F4.svg?style=flat&logo=google)](https://aistudio.google.com)
-[![Tests](https://img.shields.io/badge/Tests-136%20Passed%20(100%25)-success.svg?style=flat)](file:///C:/Users/nikhi/OneDrive/Desktop/coding/AGENTIC_AI/backend/tests/)
+[![CI - 136 tests](https://github.com/nikhillakra2007-tech/novaresolve-agentic-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/nikhillakra2007-tech/novaresolve-agentic-ai/actions/workflows/ci.yml)
 [![Architecture](https://img.shields.io/badge/Architecture-Autonomous%20Agentic%20Loop-orange.svg?style=flat)](#system-architecture)
 [![Repository](https://img.shields.io/badge/GitHub-novaresolve--agentic--ai-181717.svg?style=flat&logo=github)](https://github.com/nikhillakra2007-tech/novaresolve-agentic-ai)
 
@@ -325,10 +325,17 @@ node server.mjs
 
 NovaResolve includes a test suite with **136 automated tests** covering all domain models, services, tools, agent loop, LLM decision making, and end-to-end integration scenarios:
 
-```powershell
-# Run the complete test suite
-$env:PYTHONPATH="."
-pytest backend/tests/ -v
+The suite runs against a real PostgreSQL database with the deterministic seed data applied (every push is verified this way in CI):
+
+```bash
+# 1. Start PostgreSQL 16 and create the novacart database
+# 2. Apply the schema
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/001_initial_schema.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/002_add_replacement_quantity.sql
+# 3. Seed the 10 deterministic agentic scenarios
+PYTHONPATH=. python -m db.seed.seed_data
+# 4. Run the complete test suite
+DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/novacart PYTHONPATH=. pytest backend/tests/ -v
 ```
 
 ### Test Suite Breakdown
